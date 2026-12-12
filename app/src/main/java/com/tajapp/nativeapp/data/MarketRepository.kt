@@ -51,6 +51,6 @@ class MarketRepository(
         require(draft.price >= 0.0) { "Цена не может быть отрицательной." }
         require(draft.phone.isNotBlank()) { "Укажите контактный телефон." }
         require(draft.imagePaths.isNotEmpty()) { "Добавьте хотя бы одну фотографию." }
-        supabase.postgrest.from("market_listings").insert(draft)
+        supabase.from("market_listings").insert(draft)
     }
 }
