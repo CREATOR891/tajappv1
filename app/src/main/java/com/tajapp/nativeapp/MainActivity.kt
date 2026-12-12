@@ -290,46 +290,74 @@ private fun moduleSubtitle(name: String) = when (name) {
 
 @Composable
 private fun CityMap(city: String, modifier: Modifier = Modifier) {
-    // Verified seed coordinates currently available in the project.
+    // Only show a marker where the project has verified city-center coordinates.
     val center = when (city) {
         "Душанбе" -> LatLng(38.5598, 68.7870)
-        else -> LatLng(37.9125, 69.7845)
+        "Куляб" -> LatLng(37.9125, 69.7845)
+        else -> null
     }
     val camera = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(center, 13f)
+        position = CameraPosition.fromLatLngZoom(center ?: LatLng(37.9125, 69.7845), 13f)
     }
-    val markerState = remember(city) { MarkerState(position = center) }
+    val markerState = remember(city) { center?.let { MarkerState(position = it) } }
 
-    // Keep the map camera and marker in sync when the user changes the selected city.
-    LaunchedEffect(city) {
-        markerState.position = center
-        camera.animate(
-            update = CameraUpdateFactory.newLatLngZoom(center, 13f),
-            durationMs = 700
-        )
+    LaunchedEffect(city, center) {
+        if (center != null) {
+            markerState?.position = center
+            camera.animate(
+                update = CameraUpdateFactory.newLatLngZoom(center, 13f),
+                durationMs = 700
+            )
+        }
     }
 
     Box(modifier.fillMaxSize()) {
-        GoogleMap(
-            modifier = Modifier.fillMaxSize(),
-            cameraPositionState = camera
-        ) {
-            Marker(
-                state = markerState,
-                title = city,
-                snippet = "Ориентир центра города"
-            )
+        if (BuildConfig.MAPS_API_KEY_CONFIGURED) {
+            GoogleMap(
+                modifier = Modifier.fillMaxSize(),
+                cameraPositionState = camera
+            ) {
+                if (center != null && markerState != null) {
+                    Marker(
+                        state = markerState,
+                        title = city,
+                        snippet = "Ориентир центра города"
+                    )
+                }
+            }
+            if (center == null) {
+                Card(
+                    Modifier.align(Alignment.TopCenter).padding(16.dp).fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Ocean.copy(alpha = .94f))
+                ) {
+                    Text(
+                        "Для города $city пока не добавлены проверенные координаты. Карта доступна, но метка города не показана.",
+                        Modifier.padding(14.dp),
+                        color = Color.White
+                    )
+                }
+            }
+        } else {
+            Card(
+                Modifier.align(Alignment.Center).fillMaxWidth().padding(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Ocean)
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Default.Map, contentDescription = null, tint = Cyan)
+                    Text("Google Maps API key не подключён", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Добавь действительный ключ в GitHub → Settings → Secrets and variables → Actions с именем MAPS_API_KEY, включи Maps SDK for Android и проверь ограничения ключа для приложения com.tajapp.nativeapp.",
+                        color = Color(0xFFB8CBD8),
+                        fontSize = 13.sp
+                    )
+                }
+            }
         }
         Card(
             Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Ocean.copy(alpha = .94f))
         ) {
-            Text(
-                "Карта • $city",
-                Modifier.padding(16.dp),
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
+            Text("Карта • $city", Modifier.padding(16.dp), color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }
