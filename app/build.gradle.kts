@@ -30,8 +30,8 @@ android {
         versionName = "1.0.0"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("boolean", "MAPS_API_KEY_CONFIGURED", mapsApiKey.isNotBlank().toString())
-        buildConfigField("String", "SUPABASE_URL", "\\\"${supabaseUrl}\\\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\\\"${supabasePublishableKey}\\\"")
+                buildConfigField("String", "SUPABASE_URL", "\"\${supabaseUrl}\"")
+                buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"\${supabasePublishableKey}\"")
         buildConfigField("boolean", "SUPABASE_CONFIGURED", supabasePublishableKey.isNotBlank().toString())
     }
     buildFeatures {
