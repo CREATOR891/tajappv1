@@ -1,7 +1,6 @@
 package com.tajapp.nativeapp.data
 
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -25,7 +24,7 @@ class TaxiRepository(
     private val supabase: io.github.jan.supabase.SupabaseClient = SupabaseProvider.client
 ) {
     suspend fun getOnlineDrivers(cityId: String): List<TaxiDriverDto> =
-        supabase.postgrest.from("taxi_drivers").select {
+        supabase.from("taxi_drivers").select {
             filter {
                 eq("city_id", cityId)
                 eq("is_online", true)
