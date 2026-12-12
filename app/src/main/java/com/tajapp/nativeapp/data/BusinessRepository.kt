@@ -46,6 +46,6 @@ class BusinessRepository(
         require(draft.businessName.isNotBlank()) { "Укажите название бизнеса." }
         require(draft.address.isNotBlank()) { "Укажите адрес." }
         require(draft.phone.isNotBlank()) { "Укажите контактный телефон." }
-        supabase.postgrest.from("business_profiles").insert(draft)
+        supabase.from("business_profiles").insert(draft)
     }
 }
