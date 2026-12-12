@@ -11,6 +11,8 @@ val localProperties = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 // Prefer CI/local environment values. Ignore the committed placeholder in gradle.properties.
+val supabaseUrl = sequenceOf(System.getenv("SUPABASE_URL"), localProperties.getProperty("SUPABASE_URL")).firstOrNull { !it.isNullOrBlank() } ?: "https://fitgnxasgqezbffwibcg.supabase.co"
+val supabasePublishableKey = sequenceOf(System.getenv("SUPABASE_PUBLISHABLE_KEY"), localProperties.getProperty("SUPABASE_PUBLISHABLE_KEY")).firstOrNull { !it.isNullOrBlank() } ?: ""
 val mapsApiKey = sequenceOf(
     System.getenv("MAPS_API_KEY"),
     localProperties.getProperty("MAPS_API_KEY"),
@@ -28,6 +30,9 @@ android {
         versionName = "1.0.0"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("boolean", "MAPS_API_KEY_CONFIGURED", mapsApiKey.isNotBlank().toString())
+        buildConfigField("String", "SUPABASE_URL", "\\\"${supabaseUrl}\\\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\\\"${supabasePublishableKey}\\\"")
+        buildConfigField("boolean", "SUPABASE_CONFIGURED", supabasePublishableKey.isNotBlank().toString())
     }
     buildFeatures {
         compose = true
