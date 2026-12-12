@@ -20,11 +20,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -41,6 +43,8 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import com.tajapp.nativeapp.data.AuthRepository
+import kotlinx.coroutines.launch
 
 private val Ocean = Color(0xFF071629)
 private val Cyan = Color(0xFF19D6C5)
@@ -84,7 +88,7 @@ private fun TajApp() {
         ) { target ->
             when (target) {
                 "intro" -> IntroScreen(onFinished = { screen = "login" })
-                "login" -> LoginScreen(accent, onContinue = { screen = "home" })
+                "login" -> LoginScreen(accent, onContinue = { screen = "home" }, onGuest = { screen = "home" })
                 "home" -> HomeScreen(
                     city = selectedCity, onCity = { selectedCity = it },
                     module = selectedModule, onModule = { selectedModule = it },
@@ -152,24 +156,137 @@ private fun MountainMark() {
 }
 
 @Composable
-private fun LoginScreen(accent: Color, onContinue: () -> Unit) {
+private fun LoginScreen(
+    accent: Color,
+    onContinue: () -> Unit,
+    onGuest: () -> Unit
+) {
     var email by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
-    Box(Modifier.fillMaxSize().background(Ocean).padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+    var password by remember { mutableStateOf("") }
+    var fullName by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var isRegister by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    Box(
+        Modifier.fillMaxSize().background(Ocean).padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             MountainMark()
             Spacer(Modifier.height(12.dp))
             Text("TAJ APP", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
             Text("Всё нужное рядом", color = Color(0xFF91AFC0))
-            Spacer(Modifier.height(34.dp))
-            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Электронная почта") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(value = code, onValueChange = { code = it.take(6) }, label = { Text("Код из письма (6 цифр)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(18.dp))
-            Button(onClick = onContinue, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = accent)) {
-                Text("Продолжить", color = Ocean, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(28.dp))
+            Text(
+                if (isRegister) "Создать аккаунт" else "Войти в аккаунт",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(16.dp))
+            if (isRegister) {
+                OutlinedTextField(
+                    value = fullName,
+                    onValueChange = { fullName = it },
+                    label = { Text("Имя и фамилия") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("Номер телефона (без SMS)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
             }
-            Text("Демо-экран интерфейса: подключение Supabase OTP ещё нужно завершить.", color = Color(0xFF91AFC0), fontSize = 11.sp)
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                label = { Text("Электронная почта") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = { Text("Пароль") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (error != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(error!!, color = Color(0xFFFF8B8B), fontSize = 12.sp)
+            }
+            if (message != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(message!!, color = Cyan, fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(18.dp))
+            Button(
+                onClick = {
+                    error = null
+                    message = null
+                    scope.launch {
+                        isLoading = true
+                        try {
+                            val repository = AuthRepository()
+                            if (isRegister) {
+                                repository.signUp(email, password, fullName, phone)
+                                message = "Письмо подтверждения отправлено. Подтвердите Email, затем войдите."
+                            } else {
+                                repository.signIn(email, password)
+                                onContinue()
+                            }
+                        } catch (e: Exception) {
+                            error = e.message ?: "Не удалось выполнить запрос. Проверьте подключение и данные."
+                        } finally {
+                            isLoading = false
+                        }
+                    }
+                },
+                enabled = !isLoading,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = accent)
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = Ocean,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        if (isRegister) "Зарегистрироваться" else "Войти",
+                        color = Ocean,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            TextButton(onClick = {
+                isRegister = !isRegister
+                error = null
+                message = null
+            }) {
+                Text(
+                    if (isRegister) "Уже есть аккаунт? Войти" else "Нет аккаунта? Зарегистрироваться",
+                    color = Color(0xFFB7D0DE)
+                )
+            }
+            TextButton(onClick = onGuest) {
+                Text("Продолжить как гость", color = Cyan)
+            }
         }
     }
 }
