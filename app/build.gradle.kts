@@ -10,10 +10,12 @@ val localProperties = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
-val mapsApiKey = providers.gradleProperty("MAPS_API_KEY").orNull
-    ?: System.getenv("MAPS_API_KEY")
-    ?: localProperties.getProperty("MAPS_API_KEY")
-    ?: ""
+// Prefer CI/local environment values. Ignore the committed placeholder in gradle.properties.
+val mapsApiKey = sequenceOf(
+    System.getenv("MAPS_API_KEY"),
+    localProperties.getProperty("MAPS_API_KEY"),
+    providers.gradleProperty("MAPS_API_KEY").orNull
+).firstOrNull { !it.isNullOrBlank() && it != "YOUR_GOOGLE_MAPS_API_KEY" } ?: ""
 
 android {
     namespace = "com.tajapp.nativeapp"
