@@ -15,7 +15,7 @@ class AuthRepository(
         require(email.isNotBlank()) { "Введите электронную почту." }
         require(password.isNotBlank()) { "Введите пароль." }
 
-        supabase.auth.loginWith(Email) {
+        supabase.auth.signInWith(Email) {
             this.email = email.trim()
             this.password = password
         }
