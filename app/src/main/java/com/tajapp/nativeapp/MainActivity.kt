@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun TajApp() {
     var screen by remember { mutableStateOf("intro") }
+    var guestMode by remember { mutableStateOf(false) }
     var selectedCity by remember { mutableStateOf("Куляб") }
     var selectedModule by remember { mutableStateOf("TAJ TAXI") }
     var palette by remember { mutableStateOf(palettes.first()) }
@@ -88,14 +89,15 @@ private fun TajApp() {
         ) { target ->
             when (target) {
                 "intro" -> IntroScreen(onFinished = { screen = "login" })
-                "login" -> LoginScreen(accent, onContinue = { screen = "home" }, onGuest = { screen = "home" })
+                "login" -> LoginScreen(accent, onContinue = { guestMode = false; screen = "home" }, onGuest = { guestMode = true; screen = "home" })
                 "home" -> HomeScreen(
                     city = selectedCity, onCity = { selectedCity = it },
+                    isGuest = guestMode, onLogin = { screen = "login" },
                     module = selectedModule, onModule = { selectedModule = it },
                     palette = palette, onPalette = { palette = it },
                     customBg = customBg, onCustomBg = { customBg = it },
                     customAccent = customAccent, onCustomAccent = { customAccent = it },
-                    onLogout = { screen = "login" }
+                    onLogout = { guestMode = false; screen = "login" }
                 )
                 else -> IntroScreen(onFinished = { screen = "login" })
             }
@@ -294,6 +296,7 @@ private fun LoginScreen(
 @Composable
 private fun HomeScreen(
     city: String, onCity: (String) -> Unit,
+    isGuest: Boolean, onLogin: () -> Unit,
     module: String, onModule: (String) -> Unit,
     palette: Palette, onPalette: (Palette) -> Unit,
     customBg: String, onCustomBg: (String) -> Unit,
@@ -302,7 +305,6 @@ private fun HomeScreen(
 ) {
     var showCities by remember { mutableStateOf(false) }
     var showPalette by remember { mutableStateOf(false) }
-    var showAdd by remember { mutableStateOf(false) }
     var showMap by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     val foreground = if (palette.dark) Color.White else Color(0xFF172334)
@@ -318,7 +320,6 @@ private fun HomeScreen(
                 IconButton(onClick = onLogout) { Icon(Icons.Default.AccountCircle, "Профиль", tint = foreground) }
             }
         },
-        floatingActionButton = { FloatingActionButton(onClick = { showAdd = true }, containerColor = palette.accent, contentColor = Ocean) { Icon(Icons.Default.Add, "Добавить") } },
         bottomBar = {
             NavigationBar(containerColor = palette.bg) {
                 NavigationBarItem(selected = !showMap, onClick = { showMap = false }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Главная") })
@@ -339,6 +340,20 @@ private fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = true, onClick = { showCities = true }, label = { Text(city) }, leadingIcon = { Icon(Icons.Default.LocationOn, null) })
                         FilterChip(selected = false, onClick = { showMap = true }, label = { Text("Открыть карту") }, leadingIcon = { Icon(Icons.Default.Map, null) })
+                    }
+                }
+                if (isGuest) {
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = palette.accent.copy(alpha = .13f)),
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text("Гостевой режим", color = foreground, fontWeight = FontWeight.Bold)
+                                Text("Просматривать сервисы можно без регистрации. Чтобы размещать объявления и оформлять заказы, войдите в аккаунт.", color = foreground.copy(alpha = .72f), fontSize = 12.sp)
+                                TextButton(onClick = onLogin) { Text("Войти или зарегистрироваться") }
+                            }
+                        }
                     }
                 }
                 item { Text("РАЗДЕЛЫ TAJ", color = palette.accent, fontWeight = FontWeight.Bold, letterSpacing = 2.sp) }
@@ -375,7 +390,6 @@ private fun HomeScreen(
     if (showCities) AlertDialog(onDismissRequest = { showCities = false }, title = { Text("Выбери город") }, text = {
         LazyColumn { items(cities) { c -> Text(c, Modifier.fillMaxWidth().clickable { onCity(c); showCities = false }.padding(12.dp)) } }
     }, confirmButton = { TextButton(onClick = { showCities = false }) { Text("Закрыть") } })
-    if (showAdd) AddListingDialog(module, onDismiss = { showAdd = false }, onSave = { showAdd = false })
     if (showPalette) PaletteDialog(palette, onPalette, { showPalette = false })
     if (showSettings) AlertDialog(onDismissRequest = { showSettings = false }, title = { Text("Настройки TAJ APP") }, text = {
         Column {
