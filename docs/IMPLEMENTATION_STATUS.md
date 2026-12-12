@@ -30,6 +30,8 @@
 - Added an email/password Auth repository and connected the Compose login/register UI.
 - Registration collects full name and phone; phone is not used for SMS authentication.
 - Added a guest-mode entry point and removed the global floating plus button.
+- Added initial data repositories for approved TAJ MARKET listings, approved business profiles and approved online taxi drivers.
+- Enabled the Kotlin serialization compiler plugin for typed Supabase DTOs.
 - Gradle BuildConfig reads the Supabase URL and publishable key from environment/local.properties.
 - Added a GitHub Actions workflow to build and upload a debug APK.
 
