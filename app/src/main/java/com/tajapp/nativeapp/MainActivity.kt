@@ -34,6 +34,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.compose.ui.platform.LocalContext
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
@@ -289,14 +290,46 @@ private fun moduleSubtitle(name: String) = when (name) {
 
 @Composable
 private fun CityMap(city: String, modifier: Modifier = Modifier) {
-    val center = if (city == "Душанбе") LatLng(38.5598, 68.7870) else LatLng(37.9125, 69.7845)
-    val camera = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(center, 13f) }
+    // Verified seed coordinates currently available in the project.
+    val center = when (city) {
+        "Душанбе" -> LatLng(38.5598, 68.7870)
+        else -> LatLng(37.9125, 69.7845)
+    }
+    val camera = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(center, 13f)
+    }
+    val markerState = remember(city) { MarkerState(position = center) }
+
+    // Keep the map camera and marker in sync when the user changes the selected city.
+    LaunchedEffect(city) {
+        markerState.position = center
+        camera.animate(
+            update = CameraUpdateFactory.newLatLngZoom(center, 13f),
+            durationMs = 700
+        )
+    }
+
     Box(modifier.fillMaxSize()) {
-        GoogleMap(Modifier.fillMaxSize(), cameraPositionState = camera) {
-            Marker(state = MarkerState(center), title = city, snippet = "Центр города")
+        GoogleMap(
+            modifier = Modifier.fillMaxSize(),
+            cameraPositionState = camera
+        ) {
+            Marker(
+                state = markerState,
+                title = city,
+                snippet = "Ориентир центра города"
+            )
         }
-        Card(Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Ocean.copy(alpha = .94f))) {
-            Text("Карта • $city", Modifier.padding(16.dp), color = Color.White, fontWeight = FontWeight.Bold)
+        Card(
+            Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Ocean.copy(alpha = .94f))
+        ) {
+            Text(
+                "Карта • $city",
+                Modifier.padding(16.dp),
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
