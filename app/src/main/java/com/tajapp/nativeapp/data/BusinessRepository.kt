@@ -1,7 +1,6 @@
 package com.tajapp.nativeapp.data
 
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -36,7 +35,7 @@ class BusinessRepository(
     private val supabase: io.github.jan.supabase.SupabaseClient = SupabaseProvider.client
 ) {
     suspend fun getApprovedBusinesses(cityId: String): List<BusinessProfileDto> =
-        supabase.postgrest.from("business_profiles").select {
+        supabase.from("business_profiles").select {
             filter {
                 eq("city_id", cityId)
                 eq("status", "approved")
